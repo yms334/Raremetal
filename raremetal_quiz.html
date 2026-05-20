@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>レアメタル クイズ</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;700&family=Noto+Sans+JP:wght@400;500;700&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f7f4ee;
+  --surface:#ffffff;
+  --card:#faf8f4;
+  --border:#d8d0c4;
+  --text:#1a1510;
+  --muted:#7a7060;
+  --accent:#c0392b;
+  --accent2:#2471a3;
+  --gold:#b7860b;
+  --green:#1a7a40;
+  --rad:10px;
+  --shadow:0 2px 16px rgba(0,0,0,.08);
+}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:'Noto Sans JP',sans-serif;
+  min-height:100vh;
+  padding:24px 16px 48px;
+}
+h1{
+  font-family:'DM Serif Display',serif;
+  text-align:center;
+  font-size:2rem;
+  color:var(--text);
+  margin-bottom:4px;
+  letter-spacing:.03em;
+}
+.subtitle{
+  text-align:center;
+  color:var(--muted);
+  font-size:.82rem;
+  margin-bottom:24px;
+}
+
+/* ── SCOREBOARD ── */
+.scoreboard{
+  display:flex;gap:12px;justify-content:center;margin-bottom:24px;flex-wrap:wrap;
+}
+.scard{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--rad);
+  padding:10px 24px;text-align:center;min-width:100px;
+}
+.scard small{display:block;font-size:.65rem;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+.snum{font-size:1.5rem;font-weight:700;color:var(--text)}
+
+/* ── MODE TABS ── */
+.tabs{display:flex;gap:0;justify-content:center;margin-bottom:24px;border-radius:8px;overflow:hidden;border:1px solid var(--border);width:fit-content;margin-inline:auto}
+.tab{
+  padding:10px 20px;font-size:.82rem;font-weight:500;cursor:pointer;
+  background:var(--surface);border:none;color:var(--muted);transition:all .2s;
+}
+.tab.active{background:var(--text);color:#fff}
+.tab:not(:last-child){border-right:1px solid var(--border)}
+
+/* ── MAIN CARD ── */
+.quiz-area{max-width:640px;margin:0 auto}
+.hint-card{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--rad);
+  box-shadow:var(--shadow);padding:28px 32px;margin-bottom:18px;
+}
+.hint-label{
+  font-size:.68rem;letter-spacing:2px;text-transform:uppercase;
+  color:var(--muted);font-weight:500;margin-bottom:8px;
+}
+.hint-value{
+  font-size:1.35rem;font-weight:700;line-height:1.5;color:var(--text);
+}
+.badge{
+  display:inline-block;padding:3px 10px;border-radius:4px;
+  font-size:.7rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;
+  margin-bottom:10px;
+}
+.badge-mineral{background:#f0e8d5;color:#7a5a10}
+.badge-country{background:#d5e8f0;color:#1a4a6a}
+.badge-use{background:#d5f0e0;color:#0f4a25}
+.badge-q{font-size:.68rem;margin-bottom:8px}
+
+/* ── QUESTION SECTIONS ── */
+.q-section{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--rad);
+  box-shadow:var(--shadow);padding:22px 28px;margin-bottom:14px;
+}
+.q-label{
+  font-size:.7rem;letter-spacing:1.5px;text-transform:uppercase;
+  color:var(--muted);font-weight:500;margin-bottom:12px;
+}
+
+/* ── OPTIONS GRID ── */
+.options{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.opt{
+  padding:11px 14px;border:1.5px solid var(--border);border-radius:8px;
+  font-size:.88rem;font-weight:500;cursor:pointer;text-align:left;
+  background:var(--card);color:var(--text);transition:all .18s;
+  line-height:1.35;
+}
+.opt:hover:not(.answered){background:#f0ede8;border-color:#b0a890}
+.opt.correct{background:#d5f0e0;border-color:#1a7a40;color:#0f4a25}
+.opt.wrong{background:#f8e8e6;border-color:#c0392b;color:#8a1a10}
+.opt.reveal-correct{background:#d5f0e0;border-color:#1a7a40;color:#0f4a25}
+.opt.dimmed{opacity:.45}
+.opt.answered{cursor:default}
+
+/* ── ACTIONS ── */
+.actions{display:flex;gap:10px;margin-top:18px;justify-content:center;flex-wrap:wrap}
+.btn{
+  padding:11px 28px;border:none;border-radius:8px;
+  font-family:'Noto Sans JP',sans-serif;font-size:.88rem;font-weight:700;
+  cursor:pointer;transition:all .15s;
+}
+.btn:active{transform:scale(.97)}
+.btn-check{background:var(--text);color:#fff;min-width:120px}
+.btn-check:hover{background:#333}
+.btn-check:disabled{background:#ccc;cursor:not-allowed}
+.btn-next{background:var(--accent2);color:#fff}
+.btn-next:hover{background:#1a5a8a}
+.btn-skip{background:transparent;color:var(--muted);border:1px solid var(--border)}
+.btn-skip:hover{background:#f0ede8}
+
+/* ── RESULT BANNER ── */
+.result-banner{
+  display:none;text-align:center;padding:14px;border-radius:8px;
+  font-weight:700;font-size:1rem;margin-top:14px;
+}
+.result-banner.show{display:block}
+.result-banner.ok{background:#d5f0e0;color:#0f4a25}
+.result-banner.ng{background:#f8e8e6;color:#8a1a10}
+.result-banner.partial{background:#fff0d5;color:#7a5a10}
+
+/* ── PROGRESS ── */
+.progress{
+  display:flex;align-items:center;gap:10px;margin-bottom:18px;
+  font-size:.78rem;color:var(--muted);
+}
+.pbar{flex:1;height:4px;background:var(--border);border-radius:2px;overflow:hidden}
+.pbar-fill{height:100%;background:var(--gold);border-radius:2px;transition:width .3s}
+
+/* ── FINISH ── */
+.finish{text-align:center;padding:40px 20px;display:none}
+.finish.show{display:block}
+.finish-score{font-size:3.5rem;font-weight:700;color:var(--gold);font-family:'DM Serif Display',serif}
+.finish-msg{color:var(--muted);margin:8px 0 24px;font-size:.9rem}
+</style>
+</head>
+<body>
+
+<h1>⚙️ Rare Metal Quiz</h1>
+<p class="subtitle">おもなレアメタル（希少金属）— 生産国・用途を覚えよう</p>
+
+<div class="scoreboard">
+  <div class="scard"><small>正解</small><div class="snum" id="sCorrect">0</div></div>
+  <div class="scard"><small>問題数</small><div class="snum" id="sTotal">0</div></div>
+  <div class="scard"><small>正答率</small><div class="snum" id="sRate">—</div></div>
+</div>
+
+<div class="tabs">
+  <button class="tab active" onclick="setMode('all')">ランダム</button>
+  <button class="tab" onclick="setMode('mineral')">鉱種から</button>
+  <button class="tab" onclick="setMode('country')">生産国から</button>
+  <button class="tab" onclick="setMode('use')">用途から</button>
+</div>
+
+<div class="quiz-area">
+  <div class="progress">
+    <span id="pText">Q 1</span>
+    <div class="pbar"><div class="pbar-fill" id="pFill" style="width:0%"></div></div>
+  </div>
+
+  <div id="hintCard" class="hint-card">
+    <div class="hint-label" id="hintLabel"></div>
+    <div class="hint-value" id="hintValue"></div>
+  </div>
+
+  <div id="qCountry" class="q-section">
+    <div class="q-label">🌍 主な生産国（1〜3位）を選んでください</div>
+    <div class="options" id="optsCountry"></div>
+  </div>
+
+  <div id="qUse" class="q-section">
+    <div class="q-label">⚙️ 主な用途を選んでください</div>
+    <div class="options" id="optsUse"></div>
+  </div>
+
+  <div id="qMineral" class="q-section" style="display:none">
+    <div class="q-label">🪨 鉱種を選んでください</div>
+    <div class="options" id="optsMineral"></div>
+  </div>
+
+  <div class="result-banner" id="resultBanner"></div>
+
+  <div class="actions">
+    <button class="btn btn-check" id="btnCheck" onclick="checkAnswer()">答え合わせ</button>
+    <button class="btn btn-next" id="btnNext" onclick="nextQuestion()" style="display:none">次の問題 →</button>
+    <button class="btn btn-skip" onclick="skipQuestion()">スキップ</button>
+  </div>
+
+  <div class="finish" id="finishDiv">
+    <div class="finish-score" id="finishScore"></div>
+    <div class="finish-msg" id="finishMsg"></div>
+    <button class="btn btn-check" onclick="restartQuiz()">もう一度挑戦</button>
+  </div>
+</div>
+
+<script>
+const DATA = [
+  {
+    mineral: 'リチウム',
+    countries: ['豪州', 'チリ', '中国'],
+    uses: 'リチウムイオン電池、陶器・ガラスの添加剤'
+  },
+  {
+    mineral: 'レアアース（希土類）',
+    countries: ['中国', 'アメリカ', 'ミャンマー'],
+    uses: '強力磁石、小型モーター、レーザー装置、LED'
+  },
+  {
+    mineral: 'チタン',
+    countries: ['中国', '南アフリカ', 'モザンビーク'],
+    uses: '軽量合金（建材・航空機機体等）、光触媒'
+  },
+  {
+    mineral: 'バナジウム',
+    countries: ['中国', 'ロシア', '南アフリカ'],
+    uses: '超電導材料、高張力鋼、工具用鋼'
+  },
+  {
+    mineral: 'ガリウム',
+    countries: ['中国', 'ロシア', '日本'],
+    uses: '半導体、青色LED（窒化ガリウム）'
+  },
+  {
+    mineral: 'ストロンチウム',
+    countries: ['スペイン', 'イラン', '中国'],
+    uses: 'ブラウン管ガラス、コンデンサ、花火'
+  },
+  {
+    mineral: 'ジルコニウム',
+    countries: ['豪州', '南アフリカ', '中国'],
+    uses: '原子炉燃料被覆材、セラミック、耐食材'
+  },
+  {
+    mineral: 'ニオブ',
+    countries: ['ブラジル', 'カナダ', 'コンゴ民主共和国'],
+    uses: '超電導材料、耐熱耐食合金'
+  },
+  {
+    mineral: 'モリブデン',
+    countries: ['中国', 'チリ', 'アメリカ'],
+    uses: '特殊鋼、触媒、潤滑剤'
+  },
+  {
+    mineral: 'インジウム',
+    countries: ['中国', '韓国', '日本'],
+    uses: '液晶パネル、LED、太陽電池'
+  },
+  {
+    mineral: 'タンタル',
+    countries: ['コンゴ民主共和国', 'ブラジル', 'ルワンダ'],
+    uses: '電解コンデンサ、超硬工具、光学レンズ'
+  },
+];
+
+// Quiz state
+let mode = 'all';
+let queueOrder = [];
+let qIdx = 0;
+let correct = 0, total = 0;
+let currentQ = null;   // {type, itemIdx, hintKey}
+let answered = false;
+let selectedCountry = null;
+let selectedUse = null;
+let selectedMineral = null;
+
+const QUIZ_LEN = DATA.length;
+
+function setMode(m) {
+  mode = m;
+  document.querySelectorAll('.tab').forEach((t,i)=>{
+    t.classList.toggle('active', ['all','mineral','country','use'][i]===m);
+  });
+  restartQuiz();
+}
+
+function shuffle(arr){ return arr.slice().sort(()=>Math.random()-.5) }
+
+function restartQuiz(){
+  correct=0; total=0;
+  updateScore();
+  qIdx=0;
+  // Build order: type per question
+  queueOrder = [];
+  const types = mode==='all' ? ['mineral','country','use'] : [mode];
+  for(let i=0;i<DATA.length;i++) queueOrder.push({itemIdx:i, type:types[i%types.length]});
+  shuffle(queueOrder);
+  document.getElementById('finishDiv').classList.remove('show');
+  document.querySelector('.quiz-area').querySelectorAll('.hint-card,.q-section,.result-banner,.actions,.progress').forEach(e=>e.style.display='');
+  nextQuestion();
+}
+
+function nextQuestion(){
+  if(qIdx>=queueOrder.length){ showFinish(); return; }
+  const {itemIdx, type} = queueOrder[qIdx];
+  currentQ = {type, itemIdx};
+  answered = false;
+  selectedCountry=null; selectedUse=null; selectedMineral=null;
+
+  document.getElementById('resultBanner').className='result-banner';
+  document.getElementById('btnCheck').style.display='';
+  document.getElementById('btnCheck').disabled=true;
+  document.getElementById('btnNext').style.display='none';
+
+  // Progress
+  document.getElementById('pText').textContent=`Q ${qIdx+1} / ${queueOrder.length}`;
+  document.getElementById('pFill').style.width=`${(qIdx/queueOrder.length)*100}%`;
+
+  const item = DATA[itemIdx];
+
+  // Hint card
+  const hl=document.getElementById('hintLabel');
+  const hv=document.getElementById('hintValue');
+  const hc=document.getElementById('hintCard');
+
+  if(type==='mineral'){
+    hl.innerHTML='<span class="badge badge-mineral">鉱　種</span>';
+    hv.textContent=item.mineral;
+    document.getElementById('qCountry').style.display='';
+    document.getElementById('qUse').style.display='';
+    document.getElementById('qMineral').style.display='none';
+    buildCountryOpts(itemIdx);
+    buildUseOpts(itemIdx);
+  } else if(type==='country'){
+    hl.innerHTML='<span class="badge badge-country">主な生産国（1〜3位）</span>';
+    hv.textContent=item.countries.join(' ＞ ');
+    document.getElementById('qCountry').style.display='none';
+    document.getElementById('qUse').style.display='';
+    document.getElementById('qMineral').style.display='';
+    buildUseOpts(itemIdx);
+    buildMineralOpts(itemIdx);
+  } else {
+    hl.innerHTML='<span class="badge badge-use">主な用途</span>';
+    hv.textContent=item.uses;
+    document.getElementById('qCountry').style.display='';
+    document.getElementById('qMineral').style.display='';
+    document.getElementById('qUse').style.display='none';
+    buildCountryOpts(itemIdx);
+    buildMineralOpts(itemIdx);
+  }
+}
+
+function getWrongItems(correctIdx, count){
+  const pool = DATA.map((_,i)=>i).filter(i=>i!==correctIdx);
+  return shuffle(pool).slice(0,count);
+}
+
+function buildCountryOpts(correctIdx){
+  const corrText = DATA[correctIdx].countries.join('・');
+  const wrongs = getWrongItems(correctIdx,3).map(i=>DATA[i].countries.join('・'));
+  const opts = shuffle([corrText, ...wrongs]);
+  const el = document.getElementById('optsCountry');
+  el.innerHTML='';
+  opts.forEach(t=>{
+    const b=document.createElement('button');
+    b.className='opt';
+    b.textContent=t;
+    b.dataset.val=t;
+    b.dataset.correct=(t===corrText)?'1':'0';
+    b.onclick=()=>{ if(!answered){ selectOpt(b,'country'); selectedCountry=b; checkEnableBtn(); } };
+    el.appendChild(b);
+  });
+}
+
+function buildUseOpts(correctIdx){
+  const corrText = DATA[correctIdx].uses;
+  const wrongs = getWrongItems(correctIdx,3).map(i=>DATA[i].uses);
+  const opts = shuffle([corrText, ...wrongs]);
+  const el = document.getElementById('optsUse');
+  el.innerHTML='';
+  opts.forEach(t=>{
+    const b=document.createElement('button');
+    b.className='opt';
+    b.textContent=t;
+    b.dataset.val=t;
+    b.dataset.correct=(t===corrText)?'1':'0';
+    b.onclick=()=>{ if(!answered){ selectOpt(b,'use'); selectedUse=b; checkEnableBtn(); } };
+    el.appendChild(b);
+  });
+}
+
+function buildMineralOpts(correctIdx){
+  const corrText = DATA[correctIdx].mineral;
+  const wrongs = getWrongItems(correctIdx,3).map(i=>DATA[i].mineral);
+  const opts = shuffle([corrText, ...wrongs]);
+  const el = document.getElementById('optsMineral');
+  el.innerHTML='';
+  opts.forEach(t=>{
+    const b=document.createElement('button');
+    b.className='opt';
+    b.textContent=t;
+    b.dataset.val=t;
+    b.dataset.correct=(t===corrText)?'1':'0';
+    b.onclick=()=>{ if(!answered){ selectOpt(b,'mineral'); selectedMineral=b; checkEnableBtn(); } };
+    el.appendChild(b);
+  });
+}
+
+function selectOpt(btn, group){
+  // Deselect others in same group
+  const container = btn.parentElement;
+  container.querySelectorAll('.opt').forEach(b=>{
+    b.classList.remove('selected');
+    b.style.background=''; b.style.borderColor=''; b.style.color='';
+  });
+  btn.style.background='#e8e0f0';
+  btn.style.borderColor='#7a50a0';
+  btn.style.color='#3a1060';
+}
+
+function checkEnableBtn(){
+  const type = currentQ.type;
+  let ready=false;
+  if(type==='mineral') ready = selectedCountry && selectedUse;
+  else if(type==='country') ready = selectedMineral && selectedUse;
+  else ready = selectedCountry && selectedMineral;
+  document.getElementById('btnCheck').disabled = !ready;
+}
+
+function checkAnswer(){
+  if(answered) return;
+  answered=true;
+  total++;
+
+  const type = currentQ.type;
+  let allCorrect=true;
+
+  function reveal(container){
+    container.querySelectorAll('.opt').forEach(b=>{
+      b.classList.add('answered');
+      b.style.background=''; b.style.borderColor=''; b.style.color='';
+      if(b.dataset.correct==='1') b.classList.add('reveal-correct');
+      else b.classList.add('dimmed');
+    });
+  }
+
+  function check(btn, container){
+    if(!btn){ reveal(container); return false; }
+    const c = btn.dataset.correct==='1';
+    container.querySelectorAll('.opt').forEach(b=>{
+      b.classList.add('answered');
+      b.style.background=''; b.style.borderColor=''; b.style.color='';
+      if(b===btn){
+        b.classList.add(c?'correct':'wrong');
+      } else if(b.dataset.correct==='1'){
+        b.classList.add('reveal-correct');
+      } else {
+        b.classList.add('dimmed');
+      }
+    });
+    return c;
+  }
+
+  let c1=true, c2=true;
+  if(type==='mineral'){
+    c1=check(selectedCountry, document.getElementById('optsCountry'));
+    c2=check(selectedUse, document.getElementById('optsUse'));
+  } else if(type==='country'){
+    c1=check(selectedUse, document.getElementById('optsUse'));
+    c2=check(selectedMineral, document.getElementById('optsMineral'));
+  } else {
+    c1=check(selectedCountry, document.getElementById('optsCountry'));
+    c2=check(selectedMineral, document.getElementById('optsMineral'));
+  }
+  allCorrect = c1 && c2;
+
+  const banner = document.getElementById('resultBanner');
+  if(allCorrect){
+    correct++;
+    banner.textContent='✅ 全問正解！';
+    banner.className='result-banner ok show';
+  } else if(c1||c2){
+    banner.textContent='🔶 一部正解。もう一度確認してみよう！';
+    banner.className='result-banner partial show';
+  } else {
+    banner.textContent='❌ 不正解。正解を確認してください。';
+    banner.className='result-banner ng show';
+  }
+
+  updateScore();
+  document.getElementById('btnCheck').style.display='none';
+  document.getElementById('btnNext').style.display='';
+  qIdx++;
+}
+
+function skipQuestion(){
+  if(!answered){ total++; qIdx++; updateScore(); }
+  nextQuestion();
+}
+
+function updateScore(){
+  document.getElementById('sCorrect').textContent=correct;
+  document.getElementById('sTotal').textContent=total;
+  document.getElementById('sRate').textContent=total>0?Math.round(correct/total*100)+'%':'—';
+}
+
+function showFinish(){
+  document.getElementById('finishDiv').classList.add('show');
+  ['hint-card','qCountry','qUse','qMineral','result-banner','actions'].forEach(id=>{
+    const el=document.getElementById(id)||document.querySelector('.'+id);
+    if(el) el.style.display='none';
+  });
+  document.querySelector('.actions').style.display='none';
+  document.querySelector('.hint-card').style.display='none';
+  document.getElementById('qCountry').style.display='none';
+  document.getElementById('qUse').style.display='none';
+  document.getElementById('qMineral').style.display='none';
+  document.getElementById('resultBanner').style.display='none';
+
+  const pct = total>0?Math.round(correct/total*100):0;
+  document.getElementById('finishScore').textContent=`${correct} / ${total}`;
+  let msg='';
+  if(pct===100) msg='🏆 完璧です！レアメタル博士！';
+  else if(pct>=80) msg='🌟 素晴らしい！よく覚えています！';
+  else if(pct>=60) msg='📚 もう少し！復習してみよう。';
+  else msg='📖 難しかったですね。もう一度挑戦してみよう！';
+  document.getElementById('finishMsg').textContent=msg;
+}
+
+// Start
+restartQuiz();
+</script>
+</body>
+</html>
